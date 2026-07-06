@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Auth &amp; Profile Demo</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #6366f1;
+    --accent-hover: #4f46e5;
+    --error: #f87171;
+    --success: #4ade80;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px;
+    width: 100%;
+    max-width: 420px;
+  }
+  h1 {
+    font-size: 20px;
+    margin: 0 0 4px;
+  }
+  .subtitle {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 0 0 24px;
+  }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .tab {
+    flex: 1;
+    padding: 8px 0;
+    text-align: center;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 4px;
+    margin-top: 14px;
+  }
+  input, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 14px;
+  }
+  input:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  button.primary {
+    width: 100%;
+    margin-top: 20px;
+    padding: 11px 0;
+    background: var(--accent);
+    border: none;
+    border-radius: 8px;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.primary:hover { background: var(--accent-hover); }
+  button.primary:disabled { opacity: 0.6; cursor: not-allowed; }
+  .msg {
+    margin-top: 14px;
+    font-size: 13px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    display: none;
+  }
+  .msg.error { display: block; background: rgba(248,113,113,0.1); color: var(--error); border: 1px solid rgba(248,113,113,0.3); }
+  .msg.success { display: block; background: rgba(74,222,128,0.1); color: var(--success); border: 1px solid rgba(74,222,128,0.3); }
+  .profile-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .logout {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: white;
+    overflow: hidden;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .field-static {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="card">
+
+  <!-- AUTH VIEW -->
+  <div id="auth-view">
+    <h1>Welcome</h1>
+    <p class="subtitle">Register or log in to manage your profile.</p>
+
+    <div class="tabs">
+      <button class="tab active" id="tab-login" onclick="switchTab('login')">Log in</button>
+      <button class="tab" id="tab-register" onclick="switchTab('register')">Register</button>
+    </div>
+
+    <!-- Login form -->
+    <form id="login-form">
+      <label>Email</label>
+      <input type="email" id="login-email" required autocomplete="email" />
+      <label>Password</label>
+      <input type="password" id="login-password" required autocomplete="current-password" />
+      <button class="primary" type="submit">Log in</button>
+    </form>
+
+    <!-- Register form -->
+    <form id="register-form" class="hidden">
+      <label>Name</label>
+      <input type="text" id="register-name" required autocomplete="name" />
+      <label>Email</label>
+      <input type="email" id="register-email" required autocomplete="email" />
+      <label>Password</label>
+      <input type="password" id="register-password" required minlength="8" autocomplete="new-password" />
+      <button class="primary" type="submit">Create account</button>
+    </form>
+
+    <div class="msg" id="auth-msg"></div>
+  </div>
+
+  <!-- PROFILE VIEW -->
+  <div id="profile-view" class="hidden">
+    <div class="profile-row">
+      <h1>Your profile</h1>
+      <button class="logout" onclick="logout()">Log out</button>
+    </div>
+    <p class="subtitle">Fetched live from <code>/profile/me</code> using your JWT.</p>
+
+    <div class="avatar" id="avatar-preview">?</div>
+
+    <label>Name</label>
+    <input type="text" id="profile-name" />
+
+    <label>Email</label>
+    <div class="field-static" id="profile-email"></div>
+
+    <label>Bio</label>
+    <textarea id="profile-bio" rows="3"></textarea>
+
+    <label>Avatar URL</label>
+    <input type="text" id="profile-avatar" placeholder="https://example.com/avatar.png" />
+
+    <button class="primary" onclick="updateProfile()">Save changes</button>
+
+    <div class="msg" id="profile-msg"></div>
+  </div>
+
+</div>
+
+<script>
+  const API_BASE = "http://127.0.0.1:5000";
+  let token = localStorage.getItem("jwt") || null;
+
+  function showMsg(elId, text, type) {
+    const el = document.getElementById(elId);
+    el.textContent = text;
+    el.className = "msg " + type;
+  }
+
+  function clearMsg(elId) {
+    const el = document.getElementById(elId);
+    el.className = "msg";
+    el.textContent = "";
+  }
+
+  function switchTab(which) {
+    document.getElementById("tab-login").classList.toggle("active", which === "login");
+    document.getElementById("tab-register").classList.toggle("active", which === "register");
+    document.getElementById("login-form").classList.toggle("hidden", which !== "login");
+    document.getElementById("register-form").classList.toggle("hidden", which !== "register");
+    clearMsg("auth-msg");
+  }
+
+  async function apiRequest(path, { method = "GET", body = null, auth = false } = {}) {
+    const headers = { "Content-Type": "application/json" };
+    if (auth && token) headers["Authorization"] = "Bearer " + token;
+
+    const resp = await fetch(API_BASE + path, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+
+    let data = null;
+    try { data = await resp.json(); } catch (_) { /* no body */ }
+
+    if (!resp.ok) {
+      const message = (data && data.error) || `Request failed (${resp.status})`;
+      throw new Error(message);
+    }
+    return data;
+  }
+
+  function setToken(newToken) {
+    token = newToken;
+    localStorage.setItem("jwt", newToken);
+  }
+
+  function logout() {
+    token = null;
+    localStorage.removeItem("jwt");
+    document.getElementById("profile-view").classList.add("hidden");
+    document.getElementById("auth-view").classList.remove("hidden");
+    document.getElementById("login-form").reset();
+    document.getElementById("register-form").reset();
+    switchTab("login");
+  }
+
+  function renderProfile(user) {
+    document.getElementById("profile-name").value = user.name || "";
+    document.getElementById("profile-email").textContent = user.email || "";
+    document.getElementById("profile-bio").value = user.bio || "";
+    document.getElementById("profile-avatar").value = user.avatar_url || "";
+
+    const avatarBox = document.getElementById("avatar-preview");
+    if (user.avatar_url) {
+      avatarBox.innerHTML = `<img src="${user.avatar_url}" alt="avatar" onerror="this.parentElement.textContent='${(user.name || '?')[0].toUpperCase()}'" />`;
+    } else {
+      avatarBox.textContent = (user.name || "?")[0].toUpperCase();
+    }
+  }
+
+  async function loadProfile() {
+    try {
+      const user = await apiRequest("/profile/me", { auth: true });
+      renderProfile(user);
+      document.getElementById("auth-view").classList.add("hidden");
+      document.getElementById("profile-view").classList.remove("hidden");
+    } catch (err) {
+      // Token invalid/expired — send back to login
+      logout();
+    }
+  }
+
+  async function updateProfile() {
+    clearMsg("profile-msg");
+    try {
+      const user = await apiRequest("/profile/me", {
+        method: "PUT",
+        auth: true,
+        body: {
+          name: document.getElementById("profile-name").value,
+          bio: document.getElementById("profile-bio").value,
+          avatar_url: document.getElementById("profile-avatar").value,
+        },
+      });
+      renderProfile(user);
+      showMsg("profile-msg", "Saved.", "success");
+    } catch (err) {
+      showMsg("profile-msg", err.message, "error");
+    }
+  }
+
+  document.getElementById("login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearMsg("auth-msg");
+    const email = document.getElementById("login-email").value;
+    const password = document.getElementById("login-password").value;
+
+    try {
+      const data = await apiRequest("/auth/login", { method: "POST", body: { email, password } });
+      setToken(data.token);
+      await loadProfile();
+    } catch (err) {
+      showMsg("auth-msg", err.message, "error");
+    }
+  });
+
+  document.getElementById("register-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearMsg("auth-msg");
+    const name = document.getElementById("register-name").value;
+    const email = document.getElementById("register-email").value;
+    const password = document.getElementById("register-password").value;
+
+    try {
+      const data = await apiRequest("/auth/register", { method: "POST", body: { name, email, password } });
+      setToken(data.token);
+      await loadProfile();
+    } catch (err) {
+      showMsg("auth-msg", err.message, "error");
+    }
+  });
+
+  // If a token is already stored, try to go straight to the profile view.
+  if (token) {
+    loadProfile();
+  }
+</script>
+
+</body>
+</html>
