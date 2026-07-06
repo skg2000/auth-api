@@ -30,7 +30,7 @@ Runs on `http://127.0.0.1:5000`.
 python -m pytest tests/ -v
 ```
 
-## Frontend (optional)
+## Frontend
 
 ```bash
 cd frontend
